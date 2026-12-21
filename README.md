@@ -126,18 +126,13 @@ npm run check:model              # проверка примера артефа�
 95,15 % строк, 78,37 % ветвей, 94,65 % функций. Для снимков интерфейса и
 видео используется Playwright.
 
-## Заливка в Git
+## Исходный код
 
-Архив содержит готовую папку `hr-ai-deep`:
+Репозиторий: https://github.com/NaumovAlexey-dev/hr-ai
 
 ```bash
-unzip hr-ai-deep.zip
-cd hr-ai-deep
-git init -b main
-git add .
-git commit -m "HR-AI: объяснимая оценка резюме"
-git remote add origin <адрес-репозитория>
-git push -u origin main
+git clone https://github.com/NaumovAlexey-dev/hr-ai.git
+cd hr-ai
 ```
 
 В репозиторий не попадают `node_modules/`, рабочие базы и загруженные файлы из
