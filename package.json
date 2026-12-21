@@ -1,0 +1,51 @@
+{
+  "name": "hr-ai-deep",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HR-AI Аналитика — production-система подбора персонала: PDF-парсинг резюме, LLM-провайдеры, взвешенный скоринг, bias-аудит",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "migrate": "node src/cli/migrate.ts",
+    "seed": "node src/cli/seed.ts",
+    "reset": "node src/cli/migrate.ts --reset && node src/cli/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "test:watch": "node --test --watch \"tests/**/*.test.ts\"",
+    "score:report": "node scripts/score-report.ts",
+    "install:better3": "npm install --include=optional",
+    "e2e": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test",
+    "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright install chromium",
+    "e2e:headed": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test --headed",
+    "reset:password": "node src/cli/resetPassword.ts",
+    "estaff:index": "node src/cli/estaffIndex.ts",
+    "demo": "node scripts/demo.ts",
+    "check:model": "node scripts/check-model.ts data/models/ranking.example.json tests/fixtures/ranking-vectors.json"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^9.0.3",
+    "@fastify/static": "^8.0.4",
+    "@hpcc-js/wasm": "^2.38.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "kysely": "^0.27.5",
+    "pdfjs-dist": "^4.10.38",
+    "pg": "^8.13.1",
+    "pino": "^9.5.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.7.2"
+  },
+  "optionalDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "better-sqlite3": "^11.7.0"
+  }
+}

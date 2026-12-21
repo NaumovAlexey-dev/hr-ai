@@ -1,0 +1,10 @@
+[Unit]
+Description=E-Staff daily report
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=hr
+WorkingDirectory=/opt/hr
+Environment=ESTAFF_SMTP_PASSWORD=замените-на-пароль
+ExecStart=/opt/hr/estaff-report/daily-report.sh

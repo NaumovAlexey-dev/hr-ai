@@ -1,0 +1,21 @@
+{
+  "db": "D:\\EStaff_Server\\data_rcr",
+  "out_dir": "D:\\hr\\reports",
+  "cache": "D:\\hr\\estaff-cache.sqlite",
+  "logs_dir": "D:\\hr\\logs",
+  "keep_days": 90,
+  "extra_args": [],
+
+  "mail": {
+    "backend": "smtp",
+    "host": "mail.company.ru",
+    "port": 587,
+    "use_tls": true,
+    "from": "hr-report@company.ru",
+    "username": "hr-report@company.ru",
+    "password_env": "ESTAFF_SMTP_PASSWORD",
+    "to": ["hr@company.ru", "recruiting-lead@company.ru"],
+    "cc": ["director@company.ru"],
+    "subject": "Отчёт по интервью за {date}"
+  }
+}

@@ -1,0 +1,112 @@
+# Правила алертов. Записаны как код: иначе они живут только в интерфейсе и
+# теряются при пересоздании контура — для диссертации это означает
+# невоспроизводимость наблюдений.
+groups:
+  - name: hr-ai-availability
+    rules:
+      - alert: LlmProviderDown
+        expr: hr_ai_llm_provider_up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Провайдер языковой модели недоступен'
+          description: >-
+            Система продолжает работать на правиле: оценка не падает, но полнота
+            распознавания снижается. Проверьте доступность провайдера и ключ.
+
+      - alert: LlmErrorRateHigh
+        expr: >-
+          sum(rate(hr_ai_llm_requests_total{outcome!="ok"}[10m]))
+          / sum(rate(hr_ai_llm_requests_total[10m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Доля неуспешных вызовов модели выше 20%'
+          description: >-
+            Деградация распознавания. Значительная часть оценок строится без
+            семантики — сравните hr_ai_semantic_pass_total{enabled="false"}.
+
+      - alert: Http5xxRateHigh
+        expr: >-
+          sum(rate(hr_ai_http_requests_total{status="5xx"}[5m]))
+          / sum(rate(hr_ai_http_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Доля ответов 5xx выше 1%'
+          description: 'Отказ. Смотрите логи и разбивку по маршрутам.'
+
+      - alert: ApiNotScraped
+        expr: absent(hr_ai_uptime_seconds)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Приложение не отдаёт метрики'
+          description: >-
+            Скрапер не получает /api/metrics: приложение остановлено, токен не
+            совпадает или маршрут закрыт.
+
+  - name: hr-ai-scoring
+    rules:
+      - alert: SnapshotWriteFailures
+        expr: increase(hr_ai_snapshot_write_failures_total[5m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Снимок решения не записывается'
+          description: >-
+            Нарушены требования воспроизводимости и протоколирования: решение
+            принято, а восстановить расчёт через год нельзя. Самый важный алерт.
+
+      - alert: ScoringSlowWithoutModel
+        expr: >-
+          histogram_quantile(0.95,
+            sum(rate(hr_ai_score_duration_seconds_bucket{stage="total"}[15m])) by (le)
+          ) > 2
+          and on() (hr_ai_model_info{model="ranking",version="none"} == 1)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'p95 расчёта выше 2 с без модели'
+          description: 'Нарушение требования по времени отклика. Смотрите разбивку по стадиям.'
+
+      - alert: ScoringSlowWithModel
+        expr: >-
+          histogram_quantile(0.95,
+            sum(rate(hr_ai_score_duration_seconds_bucket{stage="total"}[15m])) by (le)
+          ) > 8
+          and on() (hr_ai_model_info{model="ranking",version!="none"} == 1)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'p95 расчёта выше 8 с с моделью'
+          description: 'Модель допускает большее время, но не безграничное.'
+
+      - alert: ModelNotLoaded
+        expr: hr_ai_model_info{model="ranking",version="none"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Модель ранжирования не загружена'
+          description: >-
+            Система работает на правиле. Если модель должна быть включена —
+            проверьте флаг, путь к артефакту и схему признаков.
+
+  - name: hr-ai-integration
+    rules:
+      # Правило появляется вместе с коннектором E-Staff. Сейчас метрики нет,
+      # и алерт молчит: это честнее, чем поднимать тревогу по нулю.
+      - alert: EstaffConnectorErrors
+        expr: increase(hr_ai_estaff_connector_requests_total{outcome!="ok"}[5m]) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Ошибки коннектора E-Staff'
+          description: 'Учётная система недоступна — ранжирование базы не работает.'

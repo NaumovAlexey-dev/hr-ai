@@ -1,0 +1,36 @@
+# Конфигурация Prometheus для hr-ai-deep.
+#
+# Токен подставляется при старте контейнера (см. docker-compose.yml): держать его
+# в репозитории нельзя, а Prometheus не раскрывает переменные окружения сам.
+#
+# Процентили считаются по гистограммам; средняя длительность запроса для этого
+# непригодна — по сумме и числу наблюдений p95 не восстанавливается.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  # Метка стенда: одна Grafana может смотреть на несколько контуров.
+  external_labels:
+    env: 'local'
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: hr-ai-api
+    metrics_path: /api/metrics
+    authorization:
+      type: Bearer
+      # Подставляется entrypoint-ом из METRICS_TOKEN.
+      credentials: __METRICS_TOKEN__
+    static_configs:
+      - targets: ['api:3000']
+
+  # Сам Prometheus: видно, что скрапер жив и сам себя обслуживает.
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

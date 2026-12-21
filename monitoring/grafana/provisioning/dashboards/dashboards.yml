@@ -1,0 +1,14 @@
+# Дашборды читаются из каталога в репозитории: они часть кода, а не настройки
+# конкретного контура. Правка дашборда — это коммит.
+apiVersion: 1
+providers:
+  - name: 'hr-ai'
+    orgId: 1
+    folder: 'HR-AI'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

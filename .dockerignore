@@ -1,0 +1,11 @@
+# Не тащим в образ то, что не нужно рантайму: это ускоряет сборку и уменьшает образ.
+node_modules
+data
+.npm-cache
+.node-gyp
+.docker-config
+.git
+docs
+tests/fixtures/*.py
+*.log
+.env

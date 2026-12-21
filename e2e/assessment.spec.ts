@@ -1,0 +1,45 @@
+import {expect,test} from '@playwright/test';
+import {E2E_ADMIN} from './global-setup';
+for(const width of [1440,390])test('Оценка одного резюме '+width,async({page})=>{
+ const errors:string[]=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ await page.setViewportSize({width,height:1020});
+ await page.goto('/');
+ await page.fill('#login-email',E2E_ADMIN.email);
+ await page.fill('#login-password',E2E_ADMIN.password);
+ await page.click('#login-submit');
+ await expect(page.locator('#login-overlay')).toBeHidden();
+ if(await page.isVisible('#onboard-start'))await page.click('#onboard-start');
+ await page.locator('.vac-card[data-vac]').first().click();
+ await expect(page.locator('#comparison')).toBeHidden();
+ await expect(page.locator('#criteria>div').first()).toBeVisible();
+ if(process.env.SHOTS){
+   await expect(page.locator('#toast-container > *')).toHaveCount(0,{timeout:10000});
+   await page.screenshot({path:process.env.SHOTS+'/input-'+width+'.png'});
+ }
+ await expect(page.locator('#upload-btn')).toBeVisible();
+ await page.click('#cand-tab-pool');
+ await page.click('#load-btn');
+ await expect(page.locator('#fit')).toHaveText(/\d+%/);
+ await expect(page.locator('#probation')).toContainText('Прогноз недоступен');
+ await expect(page.locator('#probation')).not.toContainText('%');
+ await expect(page.locator('#fit')).toHaveText((await page.locator('#match-val-side').innerText()).trim());
+ const checks=page.locator('[data-criterion]');
+ expect(await checks.count()).toBeGreaterThan(0);
+ if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/result-'+width+'.png'});
+ await page.click('[data-filter=critical]');
+ await expect(page.locator('[data-critical=false]:visible')).toHaveCount(0);
+ await page.click('[data-filter=open]');
+ await expect(page.locator('[data-open=false]:visible')).toHaveCount(0);
+ await page.click('[data-filter=all]');
+ await page.emulateMedia({media:'print'});
+ await expect(page.locator('#b5')).toBeHidden();
+ await expect(checks.first()).toBeVisible();
+ if(width===1440&&process.env.SHOTS)await page.pdf({path:process.env.SHOTS+'/assessment.pdf',format:'A4',printBackground:true});
+ await page.emulateMedia({media:'screen'});
+ await page.click('#to-opinion');
+ await expect(page.locator('#stage-group')).toBeInViewport();
+ await page.click('#other-resume');
+ await expect(page.locator('#resume-input #b2')).toBeVisible();
+ expect(errors).toEqual([]);
+});

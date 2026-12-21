@@ -1,0 +1,149 @@
+# Два контура запуска:
+#   api  — приложение (по умолчанию SQLite-файл в томе, внешняя СУБД не нужна)
+#   db   — PostgreSQL, включается профилем `postgres`
+#
+# Запуск на SQLite:      docker compose up --build
+# Демо-данные:           docker compose exec api node src/cli/seed.ts
+# Запуск на PostgreSQL:  docker compose --profile postgres up --build
+#                        (и DATABASE_URL ниже: postgres://hr:hr@db:5432/hr_ai)
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hr-ai-deep:5.0.0
+    container_name: hr-ai-api
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # По умолчанию — SQLite в томе; для PostgreSQL раскомментируйте строку ниже.
+      DATABASE_URL: ${DATABASE_URL:-sqlite:/data/hr-ai.sqlite}
+      # DATABASE_URL: postgres://hr:hr@db:5432/hr_ai
+      SQLITE_DRIVER: ${SQLITE_DRIVER:-node}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-15}
+      # Оригиналы резюме лежат в томе рядом с БД (в контейнере — /data/uploads).
+      UPLOAD_DIR: ${UPLOAD_DIR:-/data/uploads}
+      # Модуль ИИ: mock — детерминированная заглушка без ключей и сети.
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      # Уточнять профиль кандидата через LLM сразу после разбора резюме.
+      RESUME_LLM_ENRICH: ${RESUME_LLM_ENRICH:-false}
+      # Аутентификация и роли. AUTH_ENABLED=true включает вход по паролю.
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@hr-ai.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Администратор системы}
+      # Очередь фоновой обработки резюме.
+      WORKER_ENABLED: ${WORKER_ENABLED:-true}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-1000}
+      WORKER_STALE_MS: ${WORKER_STALE_MS:-600000}
+      WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-3}
+      # Обучаемая модель ранжирования. Выключена по умолчанию: включается после
+      # проверки качества на данных заказчика. Артефакт — JSON в каталоге моделей.
+      MODEL_RANKING_ENABLED: ${MODEL_RANKING_ENABLED:-false}
+      MODEL_RANKING_PATH: ${MODEL_RANKING_PATH:-/data/models/ranking.json}
+      # Админка (удаление данных через интерфейс). Включайте осознанно.
+      ADMIN_ENABLED: ${ADMIN_ENABLED:-false}
+      # Токен для сбора метрик Prometheus: сессионную аутентификацию скрапер не
+      # умеет, а /api/metrics закрыт администратором.
+      METRICS_TOKEN: ${METRICS_TOKEN:-dev-metrics-token}
+      PARITY_THRESHOLD: ${PARITY_THRESHOLD:-0.8}
+      PARITY_MIN_SAMPLE: ${PARITY_MIN_SAMPLE:-5}
+    volumes:
+      - hr-ai-data:/data
+      # Интерфейс монтируется из репозитория: правки web/ применяются
+      # перезапуском контейнера, без пересборки образа.
+      - ./web:/app/web:ro
+      # Артефакты моделей монтируются только на чтение: система их не обучает и
+      # не изменяет, а обновление модели — это замена файла.
+      - ./data/models:/data/models:ro
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: hr-ai-db
+    profiles: ['postgres']
+    environment:
+      POSTGRES_USER: hr
+      POSTGRES_PASSWORD: hr
+      POSTGRES_DB: hr_ai
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - hr-ai-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hr -d hr_ai']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- мониторинг
+  # Prometheus и Alertmanager не публикуются наружу: метрики раскрывают структуру
+  # системы и объём данных. Grafana доступна только с localhost.
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: hr-ai-prometheus
+    profiles: ['monitoring']
+    depends_on:
+      - api
+    entrypoint: ['/bin/sh', '-c']
+    # Токен подставляется при старте: Prometheus не раскрывает переменные
+    # окружения в конфигурации, а держать его в репозитории нельзя.
+    command:
+      - >
+        sed "s|__METRICS_TOKEN__|$${METRICS_TOKEN}|g" /etc/prometheus/prometheus.yml.tmpl
+        > /tmp/prometheus.yml &&
+        exec /bin/prometheus
+        --config.file=/tmp/prometheus.yml
+        --storage.tsdb.path=/prometheus
+        --storage.tsdb.retention.time=30d
+        --web.enable-lifecycle
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-dev-metrics-token}
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - hr-ai-prometheus:/prometheus
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: hr-ai-alertmanager
+    profiles: ['monitoring']
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.4
+    container_name: hr-ai-grafana
+    profiles: ['monitoring']
+    depends_on:
+      - prometheus
+    ports:
+      - '127.0.0.1:3001:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      # Анонимный доступ выключен: дашборды видят только свои.
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - hr-ai-grafana:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  hr-ai-data:
+  hr-ai-pg:
+  hr-ai-prometheus:
+  hr-ai-grafana:

@@ -1,0 +1,17 @@
+{
+  "version": "example-open-data-v0",
+  "algorithm": "logistic_regression",
+  "intercept": -1.2,
+  "features": [
+    "requirement_coverage",
+    "position_match",
+    "skills_filled",
+    "experience_years",
+    "education_level"
+  ],
+  "coefficients": [4.2, 1.8, 0.4, 0.05, 0.6],
+  "trainedAt": "2026-11-01",
+  "dataset": "пример для проверки механики; НЕ обучен на данных заказчика",
+  "metrics": {},
+  "notes": "Коэффициенты иллюстративные. Подключать только для проверки интеграции, не для оценки кандидатов."
+}

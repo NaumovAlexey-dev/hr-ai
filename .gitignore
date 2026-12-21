@@ -1,0 +1,60 @@
+# Локальные бэкапы (создаются вручную перед крупными изменениями)
+backups/
+
+# Зависимости
+node_modules/
+
+# Рабочие данные (SQLite-файл, WAL, загруженные резюме)
+data/*
+!data/models/
+data/models/*
+!data/models/ranking.example.json
+
+# Кеши npm / node-gyp держим внутри проекта (см. .npmrc), в репозиторий не кладём
+.npm-cache/
+.node-gyp/
+
+# Окружение и логи
+.env
+*.log
+
+# Браузеры для E2E-проверки (скачиваются локально)
+.playwright-browsers/
+
+# Локальная конфигурация Docker CLI (реестр недоступен, кеш держим в проекте)
+.docker-config/
+
+# Сборка и артефакты редакторов
+dist/
+.DS_Store
+.idea/
+.vscode/
+
+# Python: кеш байткода и артефакты ноутбуков (скрипт scripts/estaff_scan.py)
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Отчёт сканера структуры E-Staff — артефакт, не коммитим
+estaff-scan.json
+
+# Ежедневные отчёты по рекрутерам содержат ФИО — в репозиторий не попадают
+estaff-daily-*.xlsx
+
+# Кэш разобранных объектов E-Staff (рабочий файл, не коммитим)
+estaff-cache.sqlite
+
+# Дипломы прошлых лет (входной материал для разбора структуры ВКРМ):
+# чужие работы и крупные бинарники, в репозиторий не кладём
+Magistr_University/referens/
+
+# Рабочий срез открытых данных и синтетический стенд — воспроизводятся
+# скриптами из Magistr_University/tools, объём десятки гигабайт
+Magistr_University/data/
+
+# Блокировки LibreOffice при открытом документе
+.~lock.*#
+
+.gv/node_modules/
+.gv/*.pdf
+.gv/*.svg

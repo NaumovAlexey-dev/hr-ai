@@ -1,0 +1,93 @@
+:root {
+ --graphite:#263f53;--graphite-900:#132e45;--graphite-700:#253f60;
+ --steel-025:#f3f6f9;--steel-050:#ecf1f5;--steel-100:#dce5ec;--steel-300:#bccdd8;--steel-500:#536a7c;
+ --accent:#253f60;--selected-bg:#e5edf7;--display:var(--body);--body:Inter,"Segoe UI",Arial,sans-serif;
+ --sidebar-width:390px;--shell:1600px;
+}
+h1,h2,h3,.rank-name,.masthead__title,.vac-card__title{font-weight:700;letter-spacing:-.02em}
+.masthead{box-shadow:0 2px 6px #15324908}
+.masthead__inner{padding:.75rem 1.4rem;flex-wrap:wrap;gap:.5rem}
+.masthead__sub{display:block;margin:0;font-size:12px;font-weight:400;letter-spacing:0}
+.masthead__controls{gap:.3rem}
+.mark,.masthead__logo:hover .mark{border:none;background:var(--graphite-900);border-radius:11px;color:white}
+.mark:after{background:var(--red);left:10px;right:10px;bottom:6px;border-radius:4px}
+.masthead .button--ghost{border-color:transparent;color:var(--graphite);padding:.55rem .6rem}
+.masthead .button--ghost:hover,.vac-card:hover{background:#f4f7fc}
+.button,input[type=text],input[type=email],input[type=password],input[type=search],select,textarea,.modal-card{border-radius:9px}
+.button--primary,.subtabs__btn.is-active{background:var(--red);border-color:var(--red);color:white}
+.button--primary:hover{background:var(--red-ink);border-color:var(--red-ink)}
+.button--sm{font-size:13px;font-weight:600;padding:9px 13px}
+:focus-visible{outline:3px solid #1485db!important;outline-offset:3px}
+.sidebar{border-color:var(--steel-100);border-width:1px}
+.sidebar__head{background:var(--graphite-900)}
+.sidebar__head h2{color:#fff}
+.sidebar__resizer{background:var(--steel-100)}
+.sidebar__resizer:hover,.progress__dot--done,.steps-header__circle--done{background:var(--accent)}
+.shell{grid-template-columns:minmax(0,1fr);gap:18px;padding:26px clamp(16px,2.4vw,48px)}
+.shell--main{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.vac-intro,.queue-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vac-intro{padding:10px 0 8px}
+.eyebrow,.vac-meta{font-size:11px;letter-spacing:.13em;color:var(--accent);font-weight:bold}
+.vac-intro h1,.rank-toolbar h1{font-size:clamp(23px,2.1vw,34px);line-height:1.28;margin:7px 0}
+.vac-intro p,.queue-tools{font-size:14px;color:var(--steel-500);margin:0}
+#vac-count{font-size:16px;background:#dfe9ef;padding:4px 10px;border-radius:20px;vertical-align:middle}
+input[type=search]{border:1px solid var(--steel-300);padding:12px 15px;color:var(--graphite-900);font:inherit;font-size:14px;width:min(100%,285px);background:white}
+.vac-pick-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:16px}
+.vac-card,.rank-table-wrap,#queue-metrics button{border:1px solid var(--steel-100);border-radius:15px;box-shadow:0 3px 6px #132e4505}
+.vac-card{font:inherit;color:inherit;display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:20px;min-height:185px}
+.vac-card:hover,#queue-metrics button:hover{border-color:var(--accent)}
+.vac-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.vac-meta span{font-size:19px;line-height:1}
+.vac-card__title{line-height:1.24}
+.vac-card__reqs{margin:auto 0 0;padding-top:12px;border-top:var(--rule);color:var(--steel-500)}
+.vac-card__reqs b{color:var(--graphite-900)}
+.vac-card--new{background:transparent;align-items:center;justify-content:center;border:1px dashed #91aab8;color:var(--accent);font-weight:600}
+.rank-toolbar{margin:0;gap:10px}
+#queue-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#queue-metrics button{font:inherit;font-size:13px;text-align:left;padding:12px 16px;background:white;color:var(--steel-500);cursor:pointer}
+#queue-metrics b{display:block;font-size:24px;color:var(--graphite-900);line-height:1.35}
+#queue-metrics button[aria-pressed=true]{background:var(--selected-bg);border-color:#819abb;color:#1b3658}
+table.rank-table thead th{background:#edf3f7;padding:12px;font-weight:600}
+table.rank-table tbody td{padding:14px 12px}
+.rank-table .rank-expand{color:var(--accent)}
+#login-overlay{background:radial-gradient(ellipse at 75% 90%,#324d74,transparent 58%),#102d44}
+#login-overlay .modal-card{border-radius:20px;padding:32px}
+#login-overlay h2{margin-top:12px;font-size:28px}
+#login-overlay input,#login-submit{min-height:44px}
+@media(max-width:1150px){
+ .masthead{position:relative}.sidebar{top:0;height:100vh}
+ .masthead__controls{margin:0}
+ #queue-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+ .sidebar{height:auto}.masthead__inner{padding:12px}.masthead__controls{gap:2px}
+ .masthead__controls .button{padding:8px;font-size:12px}
+ #current-user{width:100%;margin-bottom:4px}
+ .vac-intro input,.queue-tools input{width:100%}
+ .rank-toolbar select{max-width:100%}
+ #ranking-shell .rank-table thead{display:none}
+ #ranking-shell table,#ranking-shell tbody{display:block}
+ #ranking-shell tr[data-id]{display:grid;grid-template-columns:36px 1fr 1fr;padding:12px 4px;border-bottom:var(--rule)}
+ #ranking-shell tr[data-id] td{padding:5px;border:0;overflow-wrap:anywhere}
+ #ranking-shell tr[data-id] td:nth-child(2){display:none}
+ #ranking-shell tr[data-id] td:nth-child(3),#ranking-shell tr[data-id] td:nth-child(4){grid-column:2/4}
+ #ranking-shell tr[data-id] td:nth-child(5),#ranking-shell tr[data-id] td:nth-child(7){grid-column:2}
+ .rank-detail,.rank-detail td{display:block}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#ranking-shell .rank-toolbar select{width:auto;flex:1}
+#ranking-shell .rank-toolbar>div:nth-child(2){flex:1 1 400px}
+#ranking-shell .rank-toolbar>div:first-child{flex:1 1 360px}
+#ranking-shell .rank-toolbar .button{align-self:center}
+#ranking-shell .rank-table-wrap{background:white}
+#ranking-shell .rank-table .rank-name{font-weight:600}
+#ranking-shell td:nth-child(4) .rank-sub{max-width:38ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#ranking-shell .rank-expand{font-size:12px}
+#queue-metrics button[data-queue=critical] b{color:#995013}
+#queue-metrics button[data-queue=approved] b{color:var(--accent)}
+@media(max-width:860px){
+ #ranking-shell .rank-toolbar>div:nth-child(2),#ranking-shell .rank-toolbar>div:first-child{flex:0 1 auto;width:100%}
+ #ranking-shell tr[data-id] td:nth-child(3){display:block;font-size:16px}
+ #ranking-shell .rank-table td:nth-child(7){grid-column:2/4}
+ #ranking-shell .rank-table td:nth-child(7) button{width:100%;justify-content:center}
+}

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>HR-AI Аналитика — Уральские локомотивы</title>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/workspace.css">
+<link rel="stylesheet" href="/assessment.css">
+<script src="/queue.js"></script>
+
+<script src="/api-loader.js"></script>
+</head>
+<body>
+
+<div class="modal-overlay" id="onboard-overlay">
+<div class="modal-card">
+<h2>HR-AI Аналитика</h2>
+<p>Система сопоставляет резюме кандидатов со структурированной моделью требований вакансии и формирует рекомендацию — решение всегда остаётся за HR.</p>
+<div class="onboard-steps">
+<div class="onboard-step"><div class="onboard-step__no">1</div><div class="onboard-step__text"><b>Вакансия.</b> Выберите открытую вакансию из активных или заведите новую — каждое требование помечается как критичное или желательное, со своим способом проверки.</div></div>
+<div class="onboard-step"><div class="onboard-step__no">2</div><div class="onboard-step__text"><b>Резюме.</b> Загрузите резюме кандидата — из базы или новым файлом/текстом.</div></div>
+<div class="onboard-step"><div class="onboard-step__no">3</div><div class="onboard-step__text"><b>Анализ.</b> Система сопоставляет навыки и опыт с требованиями и отдельно проверяет текст резюме на типовые обороты.</div></div>
+<div class="onboard-step"><div class="onboard-step__no">4</div><div class="onboard-step__text"><b>Решение HR.</b> HR видит рекомендацию системы и предупреждения, уточняет вес своей оценки и подтверждает итоговое решение.</div></div>
+</div>
+<p style="font-size:.8125rem;">Прогноз прохождения испытательного срока требует отдельно проверенной модели. Сейчас доступна оценка соответствия требованиям.</p>
+<div class="modal-foot"><button class="button button--primary" id="onboard-start">Начать работу</button></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="audit-overlay" hidden>
+<div class="modal-card modal-card--wide">
+<div class="modal-head"><h2>Аудит (демо-модуль)</h2><button class="sidebar__close" id="audit-close">✕</button></div>
+<p>Проверка принятых решений на систематические различия между кандидатами в зависимости от канала отклика (hh.ru, реферальная программа, прямое обращение). <b>Данные о канале используются только для этого аудита и никогда не передаются в модель оценки резюме.</b></p>
+<div style="margin-bottom:1rem;max-width:280px;"><label>Вакансия</label><select id="audit-vac-filter"></select></div>
+<div id="audit-body"></div>
+<div class="input-hint" style="margin-top:1rem;">Упрощённая демонстрация принципа «четырёх пятых»: коэффициент паритета группы должен быть не ниже 0.8 от группы с лучшим результатом.</div>
+</div>
+</div>
+
+<header class="masthead">
+<div class="masthead__inner"><a href="javascript:void(0)" id="masthead-logo" class="masthead__logo" title="На стартовую страницу"><div class="mark">HR</div><span class="masthead__title">HR-AI Аналитика <span class="masthead__sub">Уральские локомотивы</span></span></a>
+<div class="masthead__controls">
+<span id="current-user" class="masthead__sub" style="margin-right:.5rem"></span>
+<button class="button button--ghost button--sm" id="logout-btn" hidden>Выйти</button><button class="button button--ghost button--sm" id="nav-candidates-btn">База резюме</button>
+<button class="button button--ghost button--sm" id="audit-log-btn">Журнал</button>
+<button class="button button--ghost button--sm" id="admin-btn">Управление</button><button class="button button--ghost button--sm" id="bias-audit-btn">Аудит</button><button class="button button--ghost button--sm" id="help-btn">Справка</button><button class="button button--primary button--sm" id="sidebar-toggle" title="Рабочее место · параметры: разбор резюме, оценка и решение">Параметры оценки</button></div></div></header>
+
+<div class="layout">
+<div class="sidebar" id="sidebar">
+<div class="sidebar__head"><h2>Рабочее место · параметры</h2><button class="sidebar__close" id="sidebar-close">✕</button></div>
+<div class="progress"><div class="progress__dot progress__dot--done" id="pd1"></div><div class="progress__dot" id="pd2"></div><div class="progress__dot" id="pd3"></div></div>
+<div class="steps-header"><div class="steps-header__item"><div class="steps-header__circle steps-header__circle--done" id="sh1">1</div><span class="steps-header__label">Вакансия</span></div>
+<div class="steps-header__item"><div class="steps-header__circle" id="sh2">2</div><span class="steps-header__label">Кандидат</span></div>
+<div class="steps-header__item"><div class="steps-header__circle" id="sh3">3</div><span class="steps-header__label">Решение</span></div></div>
+<div class="sidebar__resizer" id="sidebar-resizer" title="Потяните, чтобы изменить ширину. Двойной клик — вернуть исходную"></div>
+<div class="sidebar__body">
+<div class="block is-done is-active" id="b1"><div class="block__no">1</div><div class="block__title">Вакансия</div><div class="block__content">
+<div class="subtabs"><button class="subtabs__btn is-active" id="vac-tab-active" data-tab="active">Активные вакансии</button><button class="subtabs__btn" id="vac-tab-new" data-tab="new">Новая вакансия</button></div>
+
+<div id="vac-panel-active">
+<select id="vacancy-select" style="margin-bottom:.35rem;">
+<option value="tech">Инженер-технолог</option>
+<option value="lead">Ведущий инженер-технолог</option>
+<option value="electro">Электромонтажник</option>
+<option value="designer">Инженер-конструктор</option>
+<option value="qc">Инженер по качеству (ОТК)</option>
+<option value="hr">Специалист по подбору персонала</option>
+</select>
+<div style="font-size:.75rem;color:var(--steel-500);margin-bottom:.35rem;" id="vacancy-title-side">Инженер-технолог · Электромонтажный отдел</div>
+</div>
+<div id="vac-panel-new" hidden>
+<label for="new-vac-title">Название вакансии</label>
+<input type="text" id="new-vac-title" placeholder="Например: Инженер по автоматизации" style="margin-bottom:.35rem;">
+<label for="new-vac-dept">Подразделение</label>
+<input type="text" id="new-vac-dept" placeholder="Например: Электромонтажный отдел" style="margin-bottom:.5rem;">
+<label>Требования (каждое — с новой строки)</label>
+<textarea id="new-vac-reqs" style="min-height:5rem;" placeholder="Высшее техническое образование&#10;Опыт от 3 лет&#10;Знание AutoCAD"></textarea>
+<button class="button button--ghost button--sm button--full" id="new-vac-parse" style="margin-top:.5rem;">Разобрать требования</button>
+<div class="input-hint" id="new-vac-hint" hidden style="margin-top:.4rem;">Отметьте критичные требования и уточните способ проверки для каждого</div>
+<div id="new-vac-review" style="margin-top:.4rem;"></div>
+<button class="button button--primary button--sm button--full" id="new-vac-apply" hidden style="margin-top:.5rem;">Сохранить вакансию</button>
+</div>
+
+<label style="margin-top:.65rem;">Требования (❗ — критично, наведите для способа проверки)</label><div id="vacancy-tags" class="tag-group" style="display:flex;flex-wrap:wrap;gap:.25rem"></div></div></div>
+
+<div class="block" id="b2"><div class="block__no">2</div><div class="block__title">Кандидат</div><div class="block__content">
+<div class="subtabs"><button class="subtabs__btn is-active" id="cand-tab-pool" data-tab="pool">База кандидатов</button><button class="subtabs__btn" id="cand-tab-upload" data-tab="upload">Загрузить резюме</button></div>
+
+<div id="cand-panel-pool">
+<select id="candidate-select" style="margin-bottom:.25rem;"></select>
+<div class="cand-preview"><div class="cand-preview__name" id="pv-name">—</div><div class="cand-preview__meta" id="pv-meta"></div><div class="cand-preview__skills" id="pv-skills"></div><div class="cand-preview__resume" id="pv-resume"></div></div>
+<button class="button button--primary button--full button--sm" id="load-btn">📥 Загрузить</button>
+</div>
+
+<div id="cand-panel-upload" hidden>
+<div class="info-banner" id="upload-vacancy-banner" style="margin-bottom:.75rem;">
+<span class="info-banner__icon">🎯</span>
+<div>Резюме будет оценено по вакансии <b id="upload-vacancy-name">—</b>.<br>
+<span style="font-size:.7rem;color:var(--steel-500)">Для выбора другой вакансии нажмите «Сменить вакансию».</span></div>
+</div>
+<label for="upload-name">ФИО кандидата</label>
+<input type="text" id="upload-name" placeholder="Иванов Иван Иванович" style="margin-bottom:.5rem;">
+<div class="dropzone" id="upload-dropzone" role="button" tabindex="0" aria-label="Загрузить файл резюме: нажмите Enter или Space, чтобы выбрать файл">
+<div class="dropzone__icon">📄</div>
+<div class="dropzone__text">Перетащите файл резюме сюда</div>
+<div class="dropzone__hint">или нажмите, чтобы выбрать (.pdf, .txt) — либо вставьте текст ниже</div>
+<div class="dropzone__file" id="upload-filename" hidden></div>
+</div>
+<input type="file" id="upload-file-input" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+<textarea id="upload-resume" style="min-height:6rem;margin-top:.5rem;" placeholder="…или вставьте текст резюме прямо сюда"></textarea>
+<label style="display:flex;align-items:center;gap:.4rem;margin-top:.5rem;">
+<input type="checkbox" id="upload-enrich" checked style="width:auto">
+<span class="tip" data-tip="После разбора резюме текст отправляется в модуль ИИ для уточнения профиля: извлекаются опыт, образование, навыки и компании, которые не нашёл обычный парсер. При провайдере-заглушке (mock) ответ детерминированный и помечается как демонстрационный.">Уточнить профиль через ИИ ⓘ</span></label>
+<details class="source-panel"><summary>Канал отклика для аудита (необязательно)</summary><select id="upload-source">
+<option value="">Не указан</option>
+<option value="hh">hh.ru</option>
+<option value="referral">Реферальная программа</option>
+<option value="walkin">Прямое обращение (пришёл сам)</option>
+</select></details>
+<button class="button button--primary button--full button--sm" id="upload-btn" style="margin-top:.5rem;">📥 Загрузить</button>
+
+<!-- Панель фонового разбора.
+     Элементы обязаны существовать в разметке: обработчик прогресса обращается
+     к ним сразу после постановки задачи в очередь. Когда их не было, загрузка
+     уходила на сервер, но интерфейс не показывал ни прогресса, ни карточки
+     кандидата — код падал на первом же обращении к отсутствующему узлу. -->
+<div id="upload-progress" hidden style="margin-top:.6rem;">
+ <div class="score-row" style="background:var(--steel-025)">
+  <span id="upload-progress-stage">в очереди</span>
+  <span class="score-row__value" id="upload-progress-percent">0%</span>
+ </div>
+ <div class="score-bar"><div class="score-bar__fill" id="upload-progress-bar" style="width:2%;background:var(--red)"></div></div>
+ <div class="input-hint" id="upload-progress-hint">Разбор идёт в фоне — можно продолжать работу.</div>
+ <button class="button button--ghost button--sm" id="upload-retry" hidden style="margin-top:.35rem;">↻ Повторить разбор</button>
+</div>
+</div>
+</div></div>
+
+<div class="block" id="b3"><div class="block__no">3</div><div class="block__title">Анализ резюме</div><div class="block__content">
+<button class="button button--primary button--sm" id="parse-btn">🔍 Анализировать</button>
+<button class="button button--ghost button--sm" id="semantic-btn" style="margin-left:.4rem;">🤖 Семантический анализ</button>
+<button class="button button--ghost button--sm" id="interview-btn" style="margin-left:.4rem;">🎤 Вопросы к интервью</button>
+<div style="font-size:.75rem;color:var(--steel-500);margin-top:.3rem;" id="parse-status" hidden>✅ Анализ выполнен</div>
+<div class="input-hint" id="semantic-hint" hidden></div>
+<div id="interview-questions" hidden style="margin-top:.6rem"></div>
+<div class="sidebar-spinner" id="parse-spinner" hidden><div class="sidebar-spinner__icon">🔍</div><div>Анализируем...</div></div></div></div>
+
+<div class="block" id="b4"><div class="block__no">4</div><div class="block__title">Проверка текста резюме</div><div class="block__content">
+<button class="button button--ghost button--sm" id="detect-btn">🤖 Проверить</button>
+<div style="font-size:.75rem;color:var(--steel-500);margin-top:.3rem;" id="detect-status" hidden>✅ Проверка выполнена</div>
+<div class="sidebar-spinner" id="detect-spinner" hidden><div class="sidebar-spinner__icon">🤖</div><div>Проверяем...</div></div></div></div>
+
+<div class="block" id="b5"><div class="block__no">5</div><div class="block__title">Оценка и решение</div><div class="block__content">
+<div class="hr-decisions" id="stage-group" style="margin-bottom:.5rem">
+<button class="button button--sm button--primary" data-stage="screening" style="flex:1;font-size:.75rem;padding:.4rem">📄 Первичный отбор</button>
+<button class="button button--sm button--ghost" data-stage="final" style="flex:1;font-size:.75rem;padding:.4rem">🎤 После собеседования</button>
+</div>
+<div class="input-hint" id="stage-hint" style="margin-bottom:.5rem;">Собеседование ещё не прошло: решение принимается по резюме. Оценка HR здесь не требуется — она даётся после встречи.</div>
+
+
+<div id="hr-score-only">
+<!-- Блок оценки HR: на этапе первичного отбора скрыт целиком. Оценивать
+     некого, взвешивать нечего: решение по резюме — рекомендовать или нет. -->
+<div class="score-card" style="font-size:.8125rem;margin-bottom:.5rem;">
+<div style="text-align:center;font-weight:600;margin-bottom:.3rem;font-size:.8rem;">📐 Расчёт итогового балла</div>
+<div class="score-row"><span>Вес HR × Оценка HR</span><span><span id="wi-label">0.50</span> × <span id="interview-val-side">75</span></span></div>
+<div class="score-row"><span>Вес системы × Соответствие</span><span><span id="wr-label">0.50</span> × <span id="match-val-side-pct">78</span>%</span></div>
+<div class="score-row score-row--total"><span>🎯 ИТОГ</span><span class="score-row__value" id="b-total">76.50</span></div>
+<div class="score-bar"><div class="score-bar__fill" id="b-bar" style="width:77%;background:var(--ok)"></div></div>
+<div style="text-align:center;font-family:var(--display);font-size:.75rem;color:var(--steel-500);margin-top:.4rem;" id="formula-explain">0.50 × 75 + 0.50 × 78 = 76.5</div>
+<div class="score-row score-row--highlight" id="crit-warn-row" hidden style="margin-top:.35rem;"><span>⚠️ Критичные не подтверждены</span><span id="crit-warn-val">0</span></div>
+<div class="score-row score-row--highlight" id="ai-warn-row" hidden><span>🤖 Проверка текста (справочно)</span><span id="ai-warn-val">—</span></div>
+<div class="input-hint" style="margin-top:.3rem;">Итог = Вес HR × Оценка HR + Вес системы × Соответствие требованиям. Предупреждения ниже в формулу не входят — показываются отдельно, для внимания HR.</div>
+</div>
+
+<div id="hr-ai-scale-container" hidden></div>
+
+<div class="slider-group"><div class="slider-group__header"><span class="slider-group__label"><span class="tip" data-tip="Насколько оценка HR влияет на итог. Вес 1.0 = только мнение HR, 0.0 = только рекомендация системы. По умолчанию 50/50.">🧑‍💼 Вес HR ⓘ</span></span><span class="slider-group__value" id="wi-val">0.50</span></div><input type="range" class="slider" id="wi-slider" min="0" max="1" step="0.05" value="0.50"></div>
+<div class="slider-group"><div class="slider-group__header"><span class="slider-group__label"><span class="tip" data-tip="Ваша субъективная оценка кандидата после собеседования: от 0 (провал) до 100 (идеал). Значение не подставляется автоматически: решение должно опираться на вашу оценку, а не на балл системы.">⭐ Оценка HR (введите сами) ⓘ</span></span><span class="slider-group__value" id="interview-val">не заполнено</span></div><input type="range" class="slider" id="interview-slider" min="0" max="100" step="1" value="0" aria-label="Оценка HR после собеседования, от 0 до 100" aria-describedby="interview-hint"></div>
+<div class="input-hint" id="interview-hint">Оценка не подставляется автоматически: система показывает своё соответствие, а вашу оценку вы даёте сами. Передвиньте ползунок, чтобы указать значение.</div>
+<div id="hr-score-confirm-row">
+<label class="input-hint" style="display:flex;gap:.4rem;align-items:flex-start;margin-top:.35rem;cursor:pointer">
+ <input type="checkbox" id="hr-score-confirm" style="margin-top:.15rem">
+ <span>Оценка дана мной по итогам собеседования, а не взята из балла системы</span>
+</label>
+</div>
+</div>
+<div id="interview-block" hidden>
+<textarea id="recruiter-comment" style="min-height:3.5rem;margin-bottom:.35rem;" placeholder="Комментарий по итогам собеседования: что подтвердилось, что нет, какие сомнения…"></textarea>
+<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.4rem">
+<button class="button button--ghost button--sm" id="comment-analyze-btn">🔍 Разобрать комментарий</button>
+<button class="button button--ghost button--sm" id="comment-clear-btn">↺ Очистить разбор</button>
+</div>
+<div class="input-hint" style="margin-bottom:.5rem;">Комментарий разбирает модель: что подтвердилось, что опровергнуто, какие риски. <b>Балл от этого не меняется</b> — решение принимаете вы, но с полной картиной.</div>
+<div id="comment-analysis" hidden></div>
+</div>
+
+<!-- Соответствие показывает СИСТЕМА, человек на него не влияет. Раньше это был
+     неактивный ползунок: выглядел как сломанное поле, которое нельзя сдвинуть.
+     Теперь это число с полосой и пояснением, что оно значит и откуда берётся. -->
+<div class="score-card" id="match-block" style="margin-bottom:.5rem">
+<div style="display:flex;align-items:baseline;gap:.5rem;margin-bottom:.15rem">
+<span style="font-size:.8125rem;font-weight:600"><span class="tip" data-tip="Взвешенное совпадение с требованиями вакансии: критичные требования учитываются с весом 70%, желательные — 30%.">📊 Соответствие (система) ⓘ</span></span>
+<span id="match-val-side" style="margin-left:auto;font-family:var(--display);font-size:1.4rem;font-weight:500;color:var(--amber)" aria-live="polite">78%</span>
+</div>
+<div class="score-bar"><div class="score-bar__fill" id="match-bar-side" style="width:78%;background:var(--amber)"></div></div>
+<!-- Скрытое поле оставлено: на него опирается расчёт и старые выгрузки. -->
+<input type="hidden" id="match-slider-side" value="78">
+<div id="score-decomposition" hidden style="margin-top:.4rem"></div>
+<div class="input-hint" style="margin-top:.35rem">Это оценка <b>системы</b>, а не ваша: она посчитана по требованиям вакансии — сколько из них подтверждает резюме. Критичные требования весят больше желательных. Изменить её нельзя: если вы не согласны с системой, ваше мнение выражается решением и комментарием, и в протоколе будет видно и то, и другое.</div>
+</div>
+
+<div class="hr-decisions" id="hr-verdict-group">
+<button class="button button--sm button--primary" data-v="approved" style="flex:1;font-size:.75rem;padding:.4rem">✅ Рекомендую</button>
+<button class="button button--sm button--ghost" data-v="hold" style="flex:1;font-size:.75rem;padding:.4rem">⏸️ На паузе</button>
+<button class="button button--sm button--ghost" data-v="rejected" style="flex:1;font-size:.75rem;padding:.4rem">❌ Отказать</button>
+</div>
+<div id="hr-override-row" style="display:flex;align-items:center;gap:.5rem;font-size:.75rem;margin-bottom:.35rem;">
+<input type="checkbox" id="hr-override" style="width:auto"> <label for="hr-override" style="display:inline;margin:0"><span class="tip" data-tip="Позволяет HR установить итоговую оценку своим решением (Рекомендую → 85, На паузе → 55, Отказать → 25), в обход расчёта системы. Требует обоснования.">Установить оценку вручную ⓘ</span></label></div>
+<textarea id="override-reason" hidden style="min-height:2.5rem;margin-bottom:.5rem;" placeholder="Обоснование ручного решения (обязательно)…"></textarea>
+<div class="input-hint" style="margin-bottom:.35rem;" id="hr-status">Решение не задано</div>
+<button class="button button--primary button--full" id="decide-btn">🧠 Сформировать решение</button></div></div></div></div>
+
+<div class="main-content">
+
+<div class="shell" id="vacancy-pick-shell">
+<div class="vac-intro">
+ <div><div class="eyebrow">ОЦЕНКА РЕЗЮМЕ</div><h1>Выберите вакансию <span id="vac-count"></span></h1>
+ <p>Затем загрузите резюме или выберите профиль, чтобы проверить соответствие требованиям.</p></div>
+ <input type="search" id="vac-search" placeholder="Должность или отдел" aria-label="Найти вакансию">
+</div>
+<p id="vac-empty" role="status" hidden>Совпадений нет. Измените запрос или создайте вакансию.</p>
+<div class="vac-pick-grid" id="vac-pick-grid"></div>
+</div>
+
+<div class="shell" id="ranking-shell" hidden>
+<div class="rank-toolbar">
+<div><h1 id="rank-title">Инженер-технолог</h1><div class="rank-toolbar__sub" id="rank-sub">Электромонтажный отдел · кандидаты, отсортированные по соответствию требованиям</div>
+<div class="input-hint" id="rank-truncated" style="color:var(--amber)" hidden></div></div>
+<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+ <select id="rank-filter" aria-label="Фильтр кандидатов" style="min-width:170px">
+  <option value="all">Все кандидаты</option>
+  <option value="none">Не оценённые</option>
+  <option value="approved">Рекомендованные</option>
+  <option value="hold">На паузе</option>
+  <option value="rejected">Отказанные</option>
+  <option value="critical">С неподтверждёнными критичными</option>
+ </select>
+ <select id="rank-sort" aria-label="Сортировка" style="min-width:160px">
+  <option value="score">По соответствию</option>
+  <option value="name">По имени</option>
+  <option value="experience">По опыту</option>
+  <option value="status">По статусу</option>
+ </select>
+ <button class="button button--ghost button--sm" id="rank-export">Скачать CSV</button>
+</div>
+<button class="button button--ghost button--sm" id="change-vac-btn">Сменить вакансию</button>
+</div>
+<div id="queue-metrics" aria-label="Быстрые фильтры"></div>
+<div class="queue-tools"><input type="search" id="queue-search" placeholder="Фамилия или имя" aria-label="Найти кандидата"><span id="queue-count" role="status"></span></div>
+<div class="bulk-bar" id="bulk-bar" hidden>
+ <span id="bulk-count">Выбрано: 0</span>
+ <button class="button button--primary button--sm" data-bulk="approved">✅ Рекомендовать</button>
+ <button class="button button--ghost button--sm" data-bulk="hold">⏸️ На паузу</button>
+ <button class="button button--ghost button--sm" data-bulk="rejected">❌ Отказать</button>
+ <button class="button button--ghost button--sm" id="bulk-clear">Снять выбор</button>
+ <input type="text" id="bulk-comment" placeholder="Общий комментарий (необязательно)" style="flex:1;min-width:180px;font-size:.75rem">
+</div>
+
+<div class="rank-table-wrap">
+<table class="rank-table">
+<thead><tr><th style="width:2.2rem"><input type="checkbox" id="rank-select-all" aria-label="Выбрать всех в списке"></th><th>#</th><th>Кандидат</th><th>Опыт / образование</th><th>Соответствие</th><th>Статус</th><th></th></tr></thead>
+<tbody id="ranking-body"></tbody>
+</table>
+<div class="rank-empty" id="ranking-empty" hidden>Пока нет кандидатов по этой вакансии</div>
+</div>
+</div>
+
+<div class="shell shell--main" id="main-shell" hidden>
+<div class="column">
+<div class="card"><div style="margin-bottom:.85rem;"><button class="button button--ghost button--sm" id="back-to-ranking">← К рейтингу кандидатов</button></div><div class="candidate-header"><div class="avatar" id="candidate-avatar">—</div>
+<div><div class="candidate-name" id="candidate-name">—</div><div class="candidate-meta" id="candidate-meta"></div>
+<div class="candidate-contacts" id="candidate-contacts"></div></div></div>
+<div class="skills" id="candidate-skills"></div><p class="resume-text" id="candidate-resume"></p>
+<div id="candidate-original" hidden style="margin-top:.6rem"></div>
+<div id="candidate-history" hidden style="margin-top:.85rem;border-top:var(--rule);padding-top:.6rem">
+ <div class="card__title" style="font-size:.8125rem">🕓 История решений по кандидату</div>
+ <div id="candidate-history-body"></div>
+</div></div>
+<div class="card"><div class="card__title">🎯 Требования вакансии</div>
+<div class="vacancy-req__sub" id="vacancy-title-main">Инженер-технолог · Электромонтажный отдел · Уральские локомотивы</div>
+<div id="vacancy-req-list" class="vacancy-req__list"></div></div>
+<div class="card" id="main-parse-card" hidden>
+<div class="card__title">
+<span>🔍 Анализ резюме</span>
+<span style="font-size:.65rem;color:var(--steel-500);font-weight:400;font-family:var(--body)">— сопоставление навыков с требованиями</span>
+</div>
+<div id="main-parse-output"></div></div>
+<div class="card" id="main-llm-card" hidden>
+<div class="card__title">
+<span>🤖 Результат ИИ</span>
+<span style="font-size:.65rem;color:var(--steel-500);font-weight:400;font-family:var(--body)">— модуль генерации: уточнение профиля по тексту резюме</span>
+</div>
+<div id="main-llm-output"></div></div></div>
+<div class="column">
+<div class="card" id="main-detect-card" hidden>
+<div class="card__title">
+<span>🤖 Проверка текста резюме</span>
+<span style="font-size:.65rem;color:var(--steel-500);font-weight:400;font-family:var(--body)">— лингвистический анализ текста, справочно</span>
+</div>
+<div id="main-detect-output"></div></div>
+<div class="card">
+<div id="analysis-placeholder" class="analysis-placeholder"><div class="analysis-placeholder__icon">🤖</div><div class="analysis-placeholder__text">Данные загружены. Заполните оценку на рабочем месте рекрутера.</div></div>
+<div id="analysis-results" class="results" hidden>
+<div class="info-banner" style="margin-bottom:0;"><span class="info-banner__icon">🧑‍💼</span><div><b>Итоговое решение принимает HR.</b> Показатели ниже — рекомендация системы на основе резюме и требований вакансии.</div></div>
+<div class="verdict-hero">
+<div class="verdict-hero__chart"><svg viewBox="0 0 120 120" class="circular-chart--hero"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--steel-100)" stroke-width="8"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="8" stroke-dasharray="326.73" stroke-dashoffset="71.88" transform="rotate(-90 60 60)" stroke-linecap="round" id="progress-arc"/><text x="60" y="55" text-anchor="middle" class="chart-percent" id="chart-percent">78%</text><text x="60" y="75" text-anchor="middle" class="chart-label">итог</text></svg></div>
+<div class="verdict-hero__info">
+<div class="verdict-hero__score" id="verdict-score" style="color:var(--ok)">78</div>
+<div class="verdict-hero__label" id="verdict-text" style="color:var(--ok)">РЕКОМЕНДОВАН</div>
+<div class="verdict-hero__sub" id="verdict-sub">Итоговый балл кандидата</div></div></div>
+<div id="live-contradiction"></div>
+<div class="results-grid">
+<div class="result-card result-card--chain"><div class="card__title">🧠 Как получен результат</div><div class="chain-list" id="reasoning-list"></div></div>
+<div class="result-card"><div class="card__title">✅ Плюсы</div><div class="pros-cons-list" id="pros-list"></div></div>
+<div class="result-card"><div class="card__title">❌ Минусы</div><div class="pros-cons-list" id="cons-list"></div></div>
+<div class="result-card"><div class="card__title">📈 Факторы</div><div class="factor-tiles" id="factors-list"></div></div>
+<div class="result-card"><div id="contradiction-flag"></div><div class="card__title">⚠️ Предупреждения (не влияют на балл)</div><div id="penalties-list"></div><div class="threshold-bar" style="margin-top:.75rem"><div class="threshold-bar__seg threshold-bar__seg--red">&lt; 40</div><div class="threshold-bar__seg threshold-bar__seg--amber">40–69</div><div class="threshold-bar__seg threshold-bar__seg--green">≥ 70</div></div></div>
+<div class="result-card"><div class="card__title">Другие вакансии и протокол</div><div id="alt-vacancies-list"></div><div class="export-actions"><button class="button button--primary button--sm" id="export-json-btn">📥 JSON</button><button class="button button--primary button--sm" id="export-report-btn">📄 Отчёт</button></div></div>
+</div></div></div></div></div></div></div>
+<div class="modal-overlay" id="audit-log-overlay" hidden>
+<div class="modal-card modal-card--wide">
+<div class="modal-head">
+<h2>Журнал действий</h2>
+<button class="sidebar__close" id="audit-log-close">✕</button>
+</div>
+<p>Все изменения сущностей: кто, что и когда сделал. Записи неизменяемы — это основа прослеживаемости решений.</p>
+<div id="audit-log-body"><div class="rank-empty">Загрузка…</div></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="admin-overlay" hidden>
+<div class="modal-card modal-card--wide">
+<div class="modal-head">
+<h2>Управление данных</h2>
+<button class="sidebar__close" id="admin-close">✕</button>
+</div>
+<p>Удаление данных и обслуживание базы. Все операции выполняются на сервере и записываются в журнал действий. Удаление необратимо.</p>
+<div id="admin-body"><div class="rank-empty">Загрузка…</div></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="login-overlay" hidden>
+<div class="modal-card" style="max-width:420px">
+<div class="eyebrow">HR-AI   /   ОЦЕНКА РЕЗЮМЕ</div><h2>Вход в систему</h2>
+<p>HR-AI Аналитика. Укажите рабочую почту и пароль, выданные администратором.</p>
+<label for="login-email">E-mail</label>
+<input type="email" id="login-email" autocomplete="username" placeholder="ivanov@company.ru" style="margin-bottom:.5rem">
+<label for="login-password">Пароль</label>
+<input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" style="margin-bottom:.5rem">
+<div class="input-hint" id="login-error" style="color:var(--red-ink);min-height:1rem"></div>
+<button class="button button--primary button--full" id="login-submit">Войти</button>
+</div>
+</div>
+
+<div class="modal-overlay" id="password-overlay" hidden>
+<div class="modal-card" style="max-width:420px">
+<h2>Смена пароля</h2>
+<p>Администратор выдал временный пароль. Задайте свой — не короче 10 символов.</p>
+<label>Текущий пароль</label>
+<input type="password" id="pw-current" autocomplete="current-password" style="margin-bottom:.5rem">
+<label>Новый пароль</label>
+<input type="password" id="pw-new" autocomplete="new-password" style="margin-bottom:.5rem">
+<label>Повторите новый пароль</label>
+<input type="password" id="pw-repeat" autocomplete="new-password" style="margin-bottom:.5rem">
+<div class="input-hint" id="pw-error" style="color:var(--red-ink);min-height:1rem"></div>
+<div class="modal-foot">
+<button class="button button--ghost" id="pw-later">Позже</button>
+<button class="button button--primary" id="pw-save">Сменить пароль</button>
+</div>
+</div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script src="/estaff.js"></script>
+<script src="/assessment.js"></script>
+<script src="/workspace.js"></script>
+</body>
+</html>

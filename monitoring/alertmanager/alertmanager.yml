@@ -1,0 +1,20 @@
+# Alertmanager. По умолчанию уведомления никуда не уходят: в закрытом контуре
+# адрес согласуется отдельно, и подставлять вымышленный webhook хуже, чем не
+# подставлять ничего.
+#
+# Чтобы включить доставку, раскомментируйте webhook_configs и укажите адрес
+# корпоративной системы (почта, мессенджер, тикетница).
+route:
+  receiver: 'default'
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: 'default'
+
+#  - name: 'default'
+#    webhook_configs:
+#      - url: 'https://alerts.example.local/hooks/hr-ai'
+#        send_resolved: true

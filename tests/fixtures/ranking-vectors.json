@@ -1,0 +1,32 @@
+[
+  {
+    "input": {
+      "requirement_coverage": 0,
+      "position_match": 0,
+      "skills_filled": 0,
+      "experience_years": 0,
+      "education_level": 0
+    },
+    "expected": 0.23147521650098238
+  },
+  {
+    "input": {
+      "requirement_coverage": 0.5,
+      "position_match": 0.75,
+      "skills_filled": 1,
+      "experience_years": 3,
+      "education_level": 0.6
+    },
+    "expected": 0.9593009464285336
+  },
+  {
+    "input": {
+      "requirement_coverage": 1,
+      "position_match": 1,
+      "skills_filled": 1,
+      "experience_years": 10,
+      "education_level": 1
+    },
+    "expected": 0.9981670610575072
+  }
+]
